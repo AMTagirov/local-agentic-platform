@@ -108,12 +108,15 @@ local-agentic-platform/
 - [ ] Тест: на следующий день агент помнит вчерашние договорённости
 - [ ] **Критерий готовности:** «помни, что я…» → в новой сессии работает
 
-### Фаза 3 — Local RAG (недели 6–7)
-- [ ] Индексатор: PDF, Markdown, заметки → чанки → эмбеддинги (локальная модель)
-- [ ] Векторное хранилище (Chroma / SQLite-VSS), инкрементальное обновление
-- [ ] MCP-сервер `rag/search_server.py` (гибридный поиск: вектора + BM25)
+### Фаза 3 — Local RAG: интеграция существующего проекта (недели 6–7 → сжимаем до ~1)
+> Основа: `github.com/AMTagirov/local-rag-project` — гибридный поиск, reranker и eval-аппаратура уже готовы.
+- [ ] Перенести из старого проекта в `rag/`: `document_parser`, `text_splitter` (semantic), `embedding_service` (multilingual-e5-large), `sparse_embedding_service` (BM25), `vector_store_service`, `reranker_service` (bge-reranker-v2-m3)
+- [ ] Qdrant через docker-compose (Windows-native, Docker Desktop)
+- [ ] `llm_service`: Ollama → Basalt (OpenAI-совместимый endpoint, правится base_url + модель)
+- [ ] Обернуть поиск в MCP-сервер: `search_kb` (tool для агента, отдаёт чанки с цитатами)
+- [ ] Chainlit UI выкинуть — интерфейс через Cherry Studio
 - [ ] Тест: вопрос по своему PDF находит точный ответ с цитатой
-- [ ] **Критерий готовности:** «найди в моих документах…» работает
+- [ ] **Критерий готовности:** «найди в моих документах…» работает из чата
 
 ### Фаза 4 — Оркестратор и сценарии (недели 8–9)
 - [ ] Каркас на LangGraph или Pydantic-AI поверх gateway/Basalt API
