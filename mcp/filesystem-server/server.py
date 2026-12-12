@@ -1,0 +1,63 @@
+from pathlib import Path
+
+from mcp.server.mcpserver import MCPServer
+
+# ---常量: разрешённые папки и лимиты---
+ALLOWED_DIRS = [
+    Path(r"C:\Users\User\Projects"),
+    Path(r"C:\Users\User\Documents"),
+]
+
+MAX_FILE_SIZE = 100 * 1024  # 100 KB: чтобы один файл не переполнил контекст модели
+
+
+# ---функция безопасности: ваш код в трёх дырках---
+def _resolve_safe(user_path: str) -> Path:
+    """Resolve user_path and ensure it stays inside ALLOWED_DIRS.
+
+    Returns the resolved absolute Path.
+    Raises ValueError if the path escapes the whitelist.
+    """
+    # ДЫРКА 1: превратить строку user_path в честный абсолютный путь
+    p = Path(user_path)
+    resolved = p.resolve()
+
+    # ДЫРКА 2: перебрать whitelist и вернуть путь, если он внутри одной из папок
+    for allowed in ALLOWED_DIRS:
+        if resolved.is_relative_to(allowed):
+            return resolved
+
+    #  ДЫРКА 3: путь вне белого списка — сообщаем об отказе
+    raise ValueError(f"адрес {resolved} вне белого списка.\n список разрешенных адресов:\n{", ".join(str(d) for d in ALLOWED_DIRS)}")
+
+
+# ---сервер и инструменты (пока не трогаем, сначала безопасность)---
+server = MCPServer("filesystem")
+
+
+@server.tool()
+def list_dir(path: str = ".") -> list[str]:
+    """List files and directories at the given path.
+    Path must be inside allowed directories.
+    """
+    ...
+
+
+@server.tool()
+def read_file(path: str, start_line: int = 1, max_lines: int = 2000) -> str:
+    """Read a text file. Returns numbered lines or an error message.
+    Binary files and files over MAX_FILE_SIZE are rejected.
+    """
+    ...
+
+
+@server.tool()
+def search_files(pattern: str, path: str = ".") -> list[str]:
+    """Search for a text pattern in files under path (like grep -r).
+    Returns matches as 'file:line: text'. Skips binary files.
+    """
+    ...
+
+
+if __name__ == "__main__":
+    server.run()  # stdio-транспорт: Cherry Studio запускает сервер как программу
