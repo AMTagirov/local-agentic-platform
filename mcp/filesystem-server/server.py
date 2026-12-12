@@ -40,7 +40,16 @@ def list_dir(path: str = ".") -> list[str]:
     """List files and directories at the given path.
     Path must be inside allowed directories.
     """
-    ...
+    safe = _resolve_safe(path)
+    dir_list = []
+    for p in safe.iterdir():
+        flag = (
+            'dir' if p.is_dir()
+            else 'file'
+        )
+        dir_list.append(f"{flag}: {p}")
+    list_sorted = sorted(dir_list)
+    return list_sorted
 
 
 @server.tool()
