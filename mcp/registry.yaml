@@ -1,0 +1,11 @@
+# Список MCP-серверов проекта: что есть, где лежит, кто подключает.
+# path — относительно корня проекта.
+
+servers:
+  - name: filesystem
+    path: mcp/filesystem-server/server.py
+    used_by: [cherry-studio]
+
+  - name: shell
+    path: mcp/shell-server/server.py
+    used_by: [cherry-studio]
