@@ -2,7 +2,7 @@ from pathlib import Path
 
 from mcp.server.mcpserver import MCPServer
 
-# ---常量: разрешённые папки и лимиты---
+# разрешённые папки и лимиты
 ALLOWED_DIRS = [
     Path(r"C:\Users\User\Projects"),
     Path(r"C:\Users\User\Documents"),
@@ -19,12 +19,10 @@ def _resolve_safe(user_path: str) -> Path:
     Returns the resolved absolute Path.
     Raises ValueError if the path escapes the whitelist.
     """
-    # ДЫРКА 1: превратить строку user_path в честный абсолютный путь
     p = Path(user_path)
     resolved = p.resolve()
     inside = False
 
-    # ДЫРКА 2: перебрать whitelist и вернуть путь, если он внутри одной из папок
     for allowed in ALLOWED_DIRS:
         if resolved.is_relative_to(allowed):
             inside = True
@@ -36,7 +34,6 @@ def _resolve_safe(user_path: str) -> Path:
         else:
             return resolved
 
-    #  ДЫРКА 3: путь вне белого списка — сообщаем об отказе
     
     else:
         raise ValueError(f"адрес {resolved} вне белого списка.\n список разрешенных адресов:\n{", ".join(str(d) for d in ALLOWED_DIRS)}")
