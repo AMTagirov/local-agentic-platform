@@ -1,4 +1,5 @@
 from server import _resolve_safe
+from mcp.server.mcpserver.exceptions import ToolError
 
 CASES = [
     (r"C:\Users\User\Projects\local-agentic-platform\README.md", "ок"),
@@ -13,7 +14,7 @@ for path, expected in CASES:
     try:
         _resolve_safe(path)
         got = "ок"
-    except ValueError:
+    except ToolError:
         got = "отказ"
     mark = "OK" if got == expected else "FAIL"
     print(f"{mark} {path!r} -> {got} (ждали {expected})")

@@ -1,6 +1,8 @@
 from pathlib import Path
 
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+
 
 # разрешённые папки и лимиты
 ALLOWED_DIRS = [
@@ -30,13 +32,13 @@ def _resolve_safe(user_path: str) -> Path:
     
     if inside:
         if not resolved.exists():
-            raise ValueError(f"адрес {resolved} не существует")
+            raise ToolError(f"адрес {resolved} не существует")
         else:
             return resolved
 
     
     else:
-        raise ValueError(f"адрес {resolved} вне белого списка.\n список разрешенных адресов:\n{", ".join(str(d) for d in ALLOWED_DIRS)}")
+        raise ToolError(f"адрес {resolved} вне белого списка.\n список разрешенных адресов:\n{", ".join(str(d) for d in ALLOWED_DIRS)}")
 
     
 
