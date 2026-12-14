@@ -4,11 +4,13 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 
-# разрешённые папки и лимиты
+# разрешённые и запрещенные папки и лимиты
 ALLOWED_DIRS = [
     Path(r"C:\Users\User\Projects"),
     Path(r"C:\Users\User\Documents"),
 ]
+
+SKIP_DIRS = {".venv", ".git", "__pycache__"}
 
 MAX_FILE_SIZE = 100 * 1024  # 100 KB: чтобы один файл не переполнил контекст модели
 
@@ -111,6 +113,10 @@ def search_files(pattern: str, path: str = ".") -> list[str]:
             file_list.append(p)
         
     for file in file_list:
+        
+        if any(part in SKIP_DIRS for part in file.parts):
+            continue    
+        
         try:
             text = file.read_text(encoding='utf-8')
         except (UnicodeDecodeError, PermissionError):
