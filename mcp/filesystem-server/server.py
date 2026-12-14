@@ -139,5 +139,25 @@ def search_files(pattern: str, path: str = ".") -> list[str]:
     
     return found
 
+
+@server.tool()
+def write_file(path: str, content: str) -> str:
+    """Write text into a file inside an allowed folder. Creates a new file or overwrites an existing one.
+
+    Args:
+        path: absolute path to the file, e.g. C:\\Users\\User\\Projects\\test.txt
+        content: text to write
+    """
+    folder = Path(path).parent
+    file_name = Path(path).name
+    safe = _resolve_safe(str(folder))
+    
+    target = safe / file_name
+    if target.is_dir():
+        raise ToolError(f"{target} - не файл, а директория")
+    
+    target.write_text(content, encoding="utf-8")
+    return f"записано {len(content)} знаков в {target}"
+
 if __name__ == "__main__":
     server.run()  # stdio-транспорт: Cherry Studio запускает сервер как программу
