@@ -5,7 +5,7 @@ CASES = [
     (r"C:\Users\User\Documents", "ок"),
     (r"C:\Users\User\Documents\..\..\Windows\System32", "отказ"),
     (r"C:\Users\UserSecret", "отказ"),
-    ("README.md", "ок"),
+    ("server.py", "ок"),
     (r"c:\USERS\user\projects", "ок"),
 ]
 
