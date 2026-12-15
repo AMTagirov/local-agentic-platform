@@ -8,8 +8,8 @@
 import tempfile
 import unittest
 from pathlib import Path
-
-from memory import MEMORY_PATH, append_entry, read_memory
+from datetime import date
+from memory import  append_entry, read_memory
 
 
 class TestAppendEntry(unittest.TestCase):
@@ -30,7 +30,7 @@ class TestAppendEntry(unittest.TestCase):
         result = append_entry("Проект: local-agentic-platform", path=self.path)
 
         self.assertTrue(self.path.exists(), "файл должен быть создан")
-        header = f"## {__import__('datetime').date.today().isoformat()}"
+        header = f"## {date.today().isoformat()}"
         self.assertIn(header, result)
         self.assertIn("- Проект: local-agentic-platform", result)
 
@@ -39,7 +39,7 @@ class TestAppendEntry(unittest.TestCase):
         idx = lines.index(header)
         self.assertEqual(lines[idx - 1], "", "перед заголовком должна быть пустая строка")
         self.assertEqual(lines[idx + 1], "- Проект: local-agentic-platform",
-                         "факт должен стоять сразу под заголовком")
+                        "факт должен стоять сразу под заголовком")
 
     def test_empty_text_raises_and_writes_nothing(self):
         # Случай 2: пустой текст → ValueError и файл НЕ создан.
@@ -55,7 +55,7 @@ class TestAppendEntry(unittest.TestCase):
         append_entry("первый факт", path=self.path)
         result = append_entry("второй факт", path=self.path)
 
-        header = f"## {__import__('datetime').date.today().isoformat()}"
+        header = f"## {date.today().isoformat()}"
         lines = result.splitlines()
         # Заголовок встречается ровно один раз — секция не продублировалась.
         self.assertEqual(lines.count(header), 1, "секция за день должна быть одна")
@@ -66,7 +66,7 @@ class TestAppendEntry(unittest.TestCase):
         # Случай 4: заголовок — самая первая строка (idx == 0).
         # Раньше здесь был тихий баг: проверка `if idx:` считала 0 за False,
         # и факт молча терялся. Теперь проверка `is None` — корректна.
-        header = f"## {__import__('datetime').date.today().isoformat()}"
+        header = f"## {date.today().isoformat()}"
         self.path.write_text(header, encoding="utf-8")
 
         result = append_entry("факт при idx=0", path=self.path)
