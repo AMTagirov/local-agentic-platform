@@ -110,8 +110,8 @@ local-agentic-platform/
 
 ### Фаза 3 — Local RAG: интеграция существующего проекта (недели 6–7 → сжимаем до ~1)
 > Основа: `github.com/AMTagirov/local-rag-project` — гибридный поиск, reranker и eval-аппаратура уже готовы.
-- [ ] Перенести из старого проекта в `rag/`: `document_parser`, `text_splitter` (semantic), `embedding_service` (multilingual-e5-large), `sparse_embedding_service` (BM25), `vector_store_service`, `reranker_service` (bge-reranker-v2-m3)
-- [ ] Qdrant через docker-compose (Windows-native, Docker Desktop)
+- [x] Перенести из старого проекта в `rag/`: `document_parser`, `text_splitter` (semantic), `embedding_service` (multilingual-e5-large), `sparse_embedding_service` (BM25), `vector_store_service`, `reranker_service` (bge-reranker-v2-m3)
+- [x] Qdrant через docker-compose (Windows-native, Docker Desktop)
 - [ ] `llm_service`: Ollama → Basalt (OpenAI-совместимый endpoint, правится base_url + модель)
 - [ ] Обернуть поиск в MCP-сервер: `search_kb` (tool для агента, отдаёт чанки с цитатами)
 - [ ] Chainlit UI выкинуть — интерфейс через Cherry Studio

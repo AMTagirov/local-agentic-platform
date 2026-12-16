@@ -1,7 +1,7 @@
 # HANDOFF — состояние проекта local-agentic-platform
 
 > Документ передачи контекста между агентами. Читать вместе с `ROADMAP.md` и `README.md`.
-> Дата: 2026-12-16 (обновлён в работе Фазы 2). Репозиторий: https://github.com/AMTagirov/local-agentic-platform (public, ветка `main`).
+> Дата: 2026-12-16 (обновлён в работе Фазы 3). Репозиторий: https://github.com/AMTagirov/local-agentic-platform (public, ветка `main`).
 
 ## Что за проект
 
@@ -37,8 +37,8 @@ local-agentic-platform/
 ├── HANDOFF.md          ← этот файл
 ├── benchmarks/         ← baseline_bench.py + результаты
 ├── memory/             ← MEMORY.md — сам файл долговременной памяти
-├── mcp/                ← filesystem-server, shell-server, memory-server (в работе)
-├── rag/                ← Фаза 3: интеграция AMTagirov/local-rag-project
+├── mcp/                ← filesystem-server, shell-server, memory-server
+├── rag/                ← Фаза 3: docker-compose (Qdrant) + services/, core/, config/ (перенос из local-rag-project)
 ├── agents/, gateway/, llmops/, scripts/
 ```
 Локальный путь: `C:\Users\User\Projects\local-agentic-platform`. Git identity в репо: AMTagirov / noreply.
@@ -65,7 +65,7 @@ local-agentic-platform/
     «это папка, а не файл». Встроенные инструменты Cherry Studio (View/Find/Write) модель любит
     подхватывать сама — в промпте нужно явно называть нужные MCP-инструменты, и тогда они работают.
   - Ключевые коммиты: dbd5911 (shell), 795306e (registry), 2f9fc97 (write_file), 852a919 (чек-лист ROADMAP).
-- 🔄 **Фаза 2 (память) начата.** Дизайн решён (не переобосновывать):
+- ✅ **Фаза 2 (память) закрыта.** Дизайн решён (не переобосновывать):
   - Память — обычный файл `memory/MEMORY.md` в корне проекта (видно в git, можно откатить). Формат — обычный текст: заголовок, секция с датой `## ГГГГ-ММ-ДД`, под ней факты строками `- текст`. Шаблон создан и закоммичен.
   - Инструменты — минимум: `read_memory` + `write_memory`. Поиск по памяти — только если файл вырастет. Суммаризация длинных чатов — отложена до конца этапа.
   - Ядро `mcp/memory-server/memory.py` — обычные функции **отдельно от MCP-сервера**: проверяются скриптом `test_memory.py` без Cherry Studio; сервер потом — тонкая обёртка.
@@ -75,8 +75,12 @@ local-agentic-platform/
   - ✅ **Этап 2 закрыт:** MCP-сервер `mcp/memory-server/server.py` — `MCPServer("memory")`, инструменты `append_memory(text)` и `read_memory()`. Живой запуск (`python server.py` — висит и молчит, читая stdin — это успех) и дымовой тест `smoke_server.py` (4/4: список инструментов, вызов read, запись во временный файл через monkeypatch, пустой текст → ToolError) пройдены. Ключевые решения этапа: `import memory` + вызовы через атрибут модуля (не `from memory import ...` — иначе monkeypatch не виден серверу); `path` не выносится в аргументы инструмента (безопасность: prompt injection); `ValueError` в ядре конвертируется в `ToolError` на границе сервера; докстринг инструмента = «когда звать» + «что вернёт в каком формате» (контракт с моделью). Коммиты: 61b9ce5, dd2c2f2, 4f37472.
   - ✅ **Этап 3 закрыт (2026-12-16):** memory-server подключён в Cherry Studio (Import from JSON: command = `.venv/Scripts/python.exe`, args = путь к `server.py`; Python сам кладёт каталог скрипта в `sys.path`, поэтому `import memory` находит соседа). Живой тест пройден: «помни, что я…» → `append_memory` записал секцию `## 2026-12-16` в `memory/MEMORY.md` → в НОВОЙ сессии агент сам вызвал `read_memory` и ответил фактом. Критерий готовности ROADMAP выполнен.
   - **Слабое место пользователя (вернуться в следующей контрольной):** докстринги как контракт с моделью — путает «когда звать» с «что делает», теряет формат возвращаемого текста.
-  - **Осталось в Фазе 2:** суммаризация длинных чатов в память (отложена до после живого теста).
-  - **Следующий шаг — Фаза 3 (Local RAG):** перенос сервисов из `local-rag-project` в `rag/`, Qdrant через docker-compose, MCP-сервер `search_kb`.
+  - ✅ **Суммаризация длинных чатов закрыта:** правило вписано в системный промпт агента (что писать/как сжато/что не писать), пробный прогон пройден. Отдельный скрипт не нужен — модель видит историю чата, код не видит.
+  - Ключевой коммит: 797e94d (registry.yaml + чистка server.py).
+- 🔄 **Фаза 3 (Local RAG) начата.** План: 5 этапов — 1) разведка, 2) порядок данных, 3) Basalt вместо Ollama, 4) MCP-сервер `search_kb`, 5) живой тест «PDF → вопрос → ответ с цитатой».
+  - ✅ **Этап 1 (разведка) закрыт.** Карта `local-rag-project` снята (клон-сосед `C:\Users\User\Projects\local-rag-project`). Берём: `document_parser`, `text_splitter`, `embedding_service` (multilingual-e5-large), `sparse_embedding_service` (BM25 через fastembed), `vector_store_service`, `reranker_service` (bge-reranker-v2-m3), `core/interfaces.py`, `config/schema.py` (целиком — фабрика `create_document_parser` требует полный `RAGConfig`). Выбрасываем: Chainlit UI, `llama_cpp_service.py` (мёртв, grep пуст), eval-слой (ragas/mlflow/pandas), `python-pptx`, `start.py`, `test_rag.py`, `core/utils.py` (никем не импортируется), `document_analysis_service.py` (OCR — ленивый импорт внутри свойства `analyzer`, при `document_analysis.enabled: false` не выполнится). Гибридный поиск = RRF средствами Qdrant (`Prefetch` ×2 + `FusionQuery(fusion=RRF)`), `rrf_k` обычно 60. `llm_service` сегодня НЕ переносим (станет Basalt-совместимым на этапе 3).
+  - ✅ **Этап 2 (порядок данных) закрыт.** Qdrant поднят: `rag/docker-compose.yml`, образ запинен `qdrant/qdrant:v1.20.4`, том `./store:/qdrant/storage`, `restart: always`, контейнер `qdrant_rag`, HTTP `localhost:6333` отвечает. Перенос кода выполнен: `rag/services/` (6 сервисов), `rag/core/interfaces.py`, `rag/config/schema.py` + `__init__.py` везде; импорты переклеены `src.` → `rag.`; `py_compile` и дымовой тест импортов из корня (`ALL IMPORTS OK`) пройдены. `.gitignore`: `rag/store/*.db` заменено на `rag/store/` (рантайм-данные Qdrant целиком вне git; compose-файл — рецепт, он в git). Коммит da4fe26.
+  - **Следующий шаг — этап 3:** перенести `llm_service` в `rag/services/` и переписать под OpenAI-совместимый API Basalt (`base_url: http://localhost:8080`, модель `Qwen4-35B-A3B`); собрать `rag/config.yaml` (`recreate_on_start: false`, `search_mode: "hybrid"`, `document_analysis.enabled: false`); зафиксировать `rag/requirements.txt` (pymupdf, python-docx, numpy, langchain-text-splitters, sentence-transformers, fastembed, qdrant-client, pydantic, PyYAML).
 
 ## Важные активы и связи
 
@@ -89,12 +93,15 @@ local-agentic-platform/
 1. Задержка первого токена 2,5–4,9 с — откуда (обработка запроса? диск? n-gram таблица)? → диагностика в Фазе 5, не чинить раньше времени.
 2. NVFP4 vs MXFP8, флаг `--ple-i` (n-gram таблица из памяти), параллельность — замеры Фазы 5.
 3. ~~Shell-сервер~~ — закрыто в Фазе 1: run_command с закрытым списком команд, без shell=True, таймаут 30 с.
+4. Отложенная задача из Фазы 3: в клоне `local-rag-project` висит staged-удаление `Zone.Identifier`-файлов; при следующем походе туда закоммитить удаление и добавить `*Zone.Identifier` в его `.gitignore`.
+5. Судьба `smoke_server.py` (memory): оставить как регрессионный дымовой тест или удалить — не решено.
+6. Необсуждённые пункты ревью `smoke_server.py`: `finally` для восстановления `original`; `except ToolError` вместо `except Exception`; проверка возвращённого `content` у `append_memory`; хрупкость monkeypatch'а; судьба `tempfile.mkdtemp()`.
 
 ## Как продолжить (для нового агента)
 
 1. Прочитай этот файл, `ROADMAP.md`, `benchmarks/results/`.
-2. Текущий шаг: **Фаза 2, этап 3 (подключение к клиенту)** — ядро и сервер готовы, протестированы (см. «Прогресс»). Подключить memory-server в Cherry Studio и провести живой тест «помни, что я…». Код MCP-сервера — по той же схеме, что filesystem- и shell-серверы (порядок блоков: импорты → константы → `_resolve_safe` → `server = MCPServer(...)` → инструменты под `@server.tool()` → `if __name__ == "__main__": server.run()`).
-3. Правила проверки: любые правки кода MCP-сервера требуют **перезапуска сервера в Cherry Studio**; результат теста засчитывается только при имени инструмента с `mcp__<id сервера>__`; свойства установленных пакетов не утверждать по памяти — проверять живым запуском (Python 3.14.5, mcp 2.3.0, pyyaml 6.0.4).
+2. Текущий шаг: **Фаза 3, этап 3 (Basalt вместо Ollama)** — Qdrant поднят, конвейер перенесён в `rag/` и проверен импортом (см. «Прогресс»). Перенести `llm_service` из старого проекта, переписать под Basalt, собрать `rag/config.yaml` и `rag/requirements.txt`. Дальше: этап 4 — MCP-сервер `search_kb` (импортирует `rag.services.*` из корня без костылей с `sys.path`), этап 5 — живой тест. Код MCP-сервера — по той же схеме, что filesystem- и shell-серверы (порядок блоков: импорты → константы → `_resolve_safe` → `server = MCPServer(...)` → инструменты под `@server.tool()` → `if __name__ == "__main__": server.run()`).
+3. Правила проверки: любые правки кода MCP-сервера требуют **перезапуска сервера в Cherry Studio**; результат теста засчитывается только при имени инструмента с `mcp__<id сервера>__`; свойства установленных пакетов не утверждать по памяти — проверять живым запуском (Python 3.14.5, mcp 2.3.0, pyyaml 6.0.4). Модули пакета `rag` импортировать по пути от корня (`from rag.services...`), не запускать файлы по месту — `sys.path[0]` при запуске скрипта равен папке скрипта, а не cwd.
 4. Команды пользователя — только PowerShell-синтаксис, из корня проекта интерпретатор `.venv/Scripts/python.exe`, из `mcp/<server>` — `../../.venv/...`; сырые строки `r"..."` для путей Windows.
 5. Формат ответов: структура + оценка трудозатрат, таблицы, практические советы. Инструкции — по шагам, код пишет пользователь.
 6. Не выдумывать новых фич сверх ROADMAP; всё лишнее — в раздел «дорожная карта v2» в README.
