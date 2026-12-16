@@ -13,7 +13,6 @@ def append_memory(text: str) -> str:
     except ValueError as e:
         raise ToolError(str(e))
 
-# второй инструмент — read_memory, без try/except, подумай почему
 @mcp.tool()
 def read_memory() -> str:
     """Когда использовать: в начале разговора / когда нужны важные факты из прошлых сессий.

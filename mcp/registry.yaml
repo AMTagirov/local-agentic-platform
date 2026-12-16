@@ -9,3 +9,7 @@ servers:
   - name: shell
     path: mcp/shell-server/server.py
     used_by: [cherry-studio]
+
+  - name: memory
+    path: mcp/memory-server/server.py
+    used_by: [cherry-studio]
