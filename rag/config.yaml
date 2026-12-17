@@ -1,0 +1,48 @@
+# верхний уровень
+experiment_name: rag_test        
+parser_type: "auto"
+top_k: 10
+
+embedding:
+  model_name: "intfloat/multilingual-e5-large"
+  dimension: 1024
+
+llm:
+  model_name: "Qwen4-35B-A3B"        # ← из ответа curl
+  base_url: "http://localhost:8080/v1"  # ← порт Basalt, не 11434
+  # num_ctx — НЕ пишем, контекст задаётся при запуске сервера
+  temperature: 0.0
+  top_p: 1.0
+  seed: 42
+
+splitter: 
+  chunk_size: 1800
+  chunk_min_size: 500
+  chunk_overlap: 400
+  strategy: "semantic"
+  breakpoint_percentile_threshold: 90 # Порог деления тем
+  block_size: 128                     # Пачка для стриминга против OOM              
+
+
+
+vector_store:
+  host: "localhost"
+  port: 6333
+  collection_name: knowledge_base      
+  docs_dir: "data/docs"
+  recreate_on_start: true
+  search_mode: "hybrid"
+
+reranker: 
+  model_name: "BAAI/bge-reranker-v2-m3" # Модель Cross-Encoder (скачается автоматически)
+  use_reranker: true                  # Включить или выключить этап переранжирования
+  top_n_retrieval: 50                # Сколько документов достать из Qdrant для анализа реранкером
+
+query_rewriting:
+  enabled: false                    # Включается только в специальных QR-экспериментах
+  keep_original: true                # Искать по исходному и переписанному запросам
+  rrf_k: 60                          # Параметр объединения двух выдач через RRF
+
+
+document_analysis:
+  enabled: false                    # Базовый PyMuPDF/DOCX-парсер без OCR
