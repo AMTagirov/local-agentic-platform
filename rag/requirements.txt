@@ -1,0 +1,27 @@
+# Зависимости RAG-конвейера (rag/). Python 3.14.
+# Версии зафиксированы по venv проекта (pip list), а не из старого проекта.
+
+# --- Парсинг документов ---
+pymupdf==2.2            # PDF: извлечение текста (импортируется как fitz)
+python-docx==1.2.0      # DOCX: абзацы и таблицы
+
+# --- Разбиение на чанки ---
+langchain-text-splitters==1.2.0  # RecursiveCharacterTextSplitter для чанкинга
+
+# --- Конфигурация и модели ---
+pydantic==2.14.4        # схема конфига (rag/config/schema.py) и валидация
+PyYAML==6.0.4           # чтение rag/config.yaml
+
+# --- LLM-клиент ---
+openai==3.71.0          # BasaltLLMService: OpenAI-совместимый API (sync + async)
+
+# --- Векторизация и реранжирование ---
+sentence-transformers==6.3.0  # эмбеддинги (e5-large) и CrossEncoder-реранкер
+fastembed==0.10.0       # разреженные эмбеддинги (SparseTextEmbedding) для гибридного поиска
+numpy==2.5.5            # векторные операции
+
+# --- Векторное хранилище ---
+qdrant-client==1.20.1   # клиент Qdrant: коллекции, upsert, hybrid-поиск
+
+# --- MCP (этап 4: сервер search_kb будет импортировать rag.services.*) ---
+mcp==2.3.0              # MCP SDK (FastMCP), общий для всех серверов проекта
