@@ -1,7 +1,7 @@
 # HANDOFF — состояние проекта local-agentic-platform
 
 > Документ передачи контекста между агентами. Читать вместе с `ROADMAP.md` и `README.md`.
-> Дата: 2026-12-16 (обновлён в работе Фазы 3). Репозиторий: https://github.com/AMTagirov/local-agentic-platform (public, ветка `main`).
+> Дата: 2026-12-17 (обновлён: план оркестратора v0.1–v0.4; в работе по-прежнему Фаза 3). Репозиторий: https://github.com/AMTagirov/local-agentic-platform (public, ветка `main`).
 
 ## Что за проект
 
@@ -23,11 +23,29 @@
 
 1. **Windows нативно, без WSL** — Basalt работает под CUDA нативно, NTFS-доступ, нет Linux-only зависимостей в фазах 0–4. Docker Desktop — для инфраструктуры (Qdrant, позже Langfuse/Postgres).
 2. **Cherry Studio = интерфейс** — экономия 3–4 недель.
-3. **Не писать агентный фреймворк с нуля** — LangGraph или Pydantic-AI ( Фаза 4).
-4. **Свои Resource Manager / Task Scheduler / Task Router не нужны** — Basalt сам управляет VRAM/RAM. Всё это → roadmap v2.
+3. **Не писать агентный фреймворк с нуля** — **LangGraph** (решение уточнено 2026-12-17,
+   вместо «LangGraph или Pydantic-AI»). Обоснование vs Pydantic-AI — `docs/ORCHESTRATOR_DESIGN.md`, раздел 2.
+4. **Свои Resource Manager / Task Scheduler / ресурсный Task Router не нужны** — Basalt сам управляет VRAM/RAM. Всё это → roadmap v2 (Фаза 6).
+   ⚠️ Не путать с TaskRouter оркестратора (маршрутизация запросов direct/rag/agent) — он входит в план v0.2.
 5. MCP-серверы: **Python + официальный SDK `mcp`** (FastMCP), транспорт stdio.
 6. **Бенчмарк `benchmarks/baseline_bench.py` — эталон**: те же промпты/параметры во всех замерах, менять только сравниваемый параметр, ≥2 прогона, в отчёт — среднее.
 7. Каждая фаза = законченный продукт; можно остановиться в любой точке.
+8. **Последовательное выполнение multi-agent**: одна модель в VRAM (16 ГБ), параллелизм только после замеров и подтверждённой выгоды.
+
+## План оркестратора (новое, 2026-12-17)
+
+Полный дизайн: **`docs/ORCHESTRATOR_DESIGN.md`** — компоненты, итерации v0.1–v0.4,
+эксперименты E1–E9, метрики, DoD. Кратко:
+
+- **Сейчас (Фаза 3 + 3.5):** закончить RAG; спроектировать `agents/core/interfaces.py`
+  (ModelProvider, ToolRegistry, MemoryProvider, RetrievalProvider, EventLogger, ExecutionContext);
+  проверить установку langgraph в venv (Python 3.14 — риск).
+- **v0.1 (30–40 ч):** агентный цикл LangGraph поверх Basalt + MCP + память + RAG,
+  EventLogger JSONL с первой версии, CLI-запуск.
+- **v0.2 (25–30 ч):** TaskRouter (direct/rag/agent), управление контекстом, токеновые бюджеты.
+- **v0.3 (35–45 ч):** Planner, суб-агенты на одной модели, Verifier, checkpointing.
+- **v0.4 (v2):** Resource-Aware — экспериментальная площадка, не необходимость.
+- Горизонт вырос с ~10 до ~14 недель (честная оценка в ROADMAP, раздел 4).
 
 ## Структура репо
 
@@ -39,6 +57,7 @@ local-agentic-platform/
 ├── memory/             ← MEMORY.md — сам файл долговременной памяти
 ├── mcp/                ← filesystem-server, shell-server, memory-server
 ├── rag/                ← Фаза 3: docker-compose (Qdrant) + services/, core/, config/ (перенос из local-rag-project)
+├── docs/               ← ORCHESTRATOR_DESIGN.md — дизайн оркестратора (план, не реализация)
 ├── agents/, gateway/, llmops/, scripts/
 ```
 Локальный путь: `C:\Users\User\Projects\local-agentic-platform`. Git identity в репо: AMTagirov / noreply.
@@ -99,8 +118,9 @@ local-agentic-platform/
 
 ## Как продолжить (для нового агента)
 
-1. Прочитай этот файл, `ROADMAP.md`, `benchmarks/results/`.
+1. Прочитай этот файл, `ROADMAP.md`, `docs/ORCHESTRATOR_DESIGN.md`, `benchmarks/results/`.
 2. Текущий шаг: **Фаза 3, этап 3 (Basalt вместо Ollama)** — Qdrant поднят, конвейер перенесён в `rag/` и проверен импортом (см. «Прогресс»). Перенести `llm_service` из старого проекта, переписать под Basalt, собрать `rag/config.yaml` и `rag/requirements.txt`. Дальше: этап 4 — MCP-сервер `search_kb` (импортирует `rag.services.*` из корня без костылей с `sys.path`), этап 5 — живой тест. Код MCP-сервера — по той же схеме, что filesystem- и shell-серверы (порядок блоков: импорты → константы → `_resolve_safe` → `server = MCPServer(...)` → инструменты под `@server.tool()` → `if __name__ == "__main__": server.run()`).
+3. После Фазы 3 — **Фаза 3.5** (интерфейсы оркестратора, ~4–6 ч), затем Фазы 4/4Б/4В по `docs/ORCHESTRATOR_DESIGN.md`. Оркестратор прямо сейчас НЕ реализуется — только документация и интерфейсы.
 3. Правила проверки: любые правки кода MCP-сервера требуют **перезапуска сервера в Cherry Studio**; результат теста засчитывается только при имени инструмента с `mcp__<id сервера>__`; свойства установленных пакетов не утверждать по памяти — проверять живым запуском (Python 3.14.5, mcp 2.3.0, pyyaml 6.0.4). Модули пакета `rag` импортировать по пути от корня (`from rag.services...`), не запускать файлы по месту — `sys.path[0]` при запуске скрипта равен папке скрипта, а не cwd.
 4. Команды пользователя — только PowerShell-синтаксис, из корня проекта интерпретатор `.venv/Scripts/python.exe`, из `mcp/<server>` — `../../.venv/...`; сырые строки `r"..."` для путей Windows.
 5. Формат ответов: структура + оценка трудозатрат, таблицы, практические советы. Инструкции — по шагам, код пишет пользователь.
