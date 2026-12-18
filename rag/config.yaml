@@ -8,8 +8,8 @@ embedding:
   dimension: 1024
 
 llm:
-  model_name: "Qwen4-35B-A3B"        # ← из ответа curl
-  base_url: "http://localhost:8080/v1"  # ← порт Basalt, не 11434
+  model_name: "Qwen4-35B-A3B"       
+  base_url: "http://localhost:8080/v1"  
   # num_ctx — НЕ пишем, контекст задаётся при запуске сервера
   temperature: 0.0
   top_p: 1.0

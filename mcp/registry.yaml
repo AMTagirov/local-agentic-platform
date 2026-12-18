@@ -13,3 +13,7 @@ servers:
   - name: memory
     path: mcp/memory-server/server.py
     used_by: [cherry-studio]
+
+  - name: search-kb
+    path: mcp/search-kb-server/server.py
+    used_by: [cherry-studio]
