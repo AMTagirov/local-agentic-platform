@@ -27,7 +27,8 @@ def load_config() -> RAGConfig:
     except yaml.YAMLError as e:
         raise ToolError(f"Конфиг {CONFIG_PATH} — невалидный YAML: {e}") from e
     try:
-        return RAGConfig(**yaml_dict)
+        return RAGConfig.model_validate(yaml_dict)
+
     except ValidationError as e:
         raise ToolError(f"Конфиг {CONFIG_PATH} не прошёл валидацию: {e}") from e
 
@@ -73,7 +74,7 @@ def search_kb(query: str, top_k: int = 5) -> str:
         raise ToolError(f"Ошибка поиска в Qdrant: {e}") from e
     
     if not points:
-       return(f"По запросу '{query}' ничего не найдено. База пуста или попробуй другие формулировки.")
+        return f"По запросу '{query}' ничего не найдено. База пуста или попробуй другие формулировки."
     
     result = points[:top_k]
     texts = [point.payload["text"] for point in points]
@@ -85,7 +86,7 @@ def search_kb(query: str, top_k: int = 5) -> str:
             raise ToolError(f"Ошибка вызова reranker: {e}") from e
 
 
-    output = "\n".join([f"[{i+1}] Файл: {p.payload['file_name']}\n{p.payload['text']}" for i,p in enumerate(result)])
+    output = "\n\n".join([f"[{i+1}] Файл: {p.payload['file_name']}\n{p.payload['text']}" for i, p in enumerate(result)])
     return output
 
 
