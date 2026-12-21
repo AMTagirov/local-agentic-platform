@@ -1,11 +1,14 @@
 # HANDOFF — состояние проекта local-agentic-platform
 
 > Документ передачи контекста между агентами. Читать вместе с `ROADMAP.md` и `README.md`.
-> Дата: 2026-12-20 (обновлён: Фаза 3 закрыта полностью, этапы 3–5 завершены; последний коммит 3abf1e1). Репозиторий: https://github.com/AMTagirov/local-agentic-platform (public, ветка `main`).
+> Дата: 2026-12-21 (обновлён: Roadmap переработан — релизы v0.1–v0.5, этапы R0/R1; последний коммит 1686744). Репозиторий: https://github.com/AMTagirov/local-agentic-platform (public, ветка `main`).
 
 ## Что за проект
 
 Личная **Local Agentic AI Platform** — не витрина, а ежедневный рабочий инструмент: локальная альтернатива ChatGPT.
+Долгосрочное позиционирование: **Resource-Aware Adaptive Agent Harness for Local LLMs** — три цели одновременно:
+глубокое понимание устройства современных Agent Harness, быстрое портфолио для Junior AI/LLM/Agentic/ML Engineer
+и исследовательская платформа для экспериментальной оптимизации локальных LLM. Прикладная цель сохранена.
 Пользователь (GitHub: **AMTagirov**) строит её сам; ассистент даёт инструкции, направление и ревьюит код.
 **Ключевое правило работы:** код пользователь пишет руками, агент — служебные скрипты и ревью.
 
@@ -31,21 +34,34 @@
 6. **Бенчмарк `benchmarks/baseline_bench.py` — эталон**: те же промпты/параметры во всех замерах, менять только сравниваемый параметр, ≥2 прогона, в отчёт — среднее.
 7. Каждая фаза = законченный продукт; можно остановиться в любой точке.
 8. **Последовательное выполнение multi-agent**: одна модель в VRAM (16 ГБ), параллелизм только после замеров и подтверждённой выгоды.
+9. **Standalone harness** (решение 2026-12-21): агентный цикл, состояние, контекст, инструменты, память, RAG, политики и логирование — под управлением платформы; Cherry Studio — заменяемый клиент (критерий: работа через CLI/API при выключенной Cherry Studio).
+10. **Evaluation first** (решение 2026-12-21): аппаратура оценки (задачи, метрики, baseline) развивается вместе с harness; EventLogger JSONL — с v0.1; Langfuse — потребитель тех же событий, логгер не переписываем.
+11. **gateway/ = доступ к harness**, не прокси непосредственно в Basalt; OpenAI-compatible API — для совместимости с Cherry Studio; агентный цикл не дублируется между клиентом и платформой.
+12. **Multi-Agent — экспериментальная ветка**, не обязательный этап; последовательное выполнение на одной модели — базовый вариант.
 
-## План оркестратора (новое, 2026-12-17)
+## План релизов (переработан 2026-12-21)
 
-Полный дизайн: **`docs/ORCHESTRATOR_DESIGN.md`** — компоненты, итерации v0.1–v0.4,
-эксперименты E1–E9, метрики, DoD. Кратко:
+Дизайн компонентов и каталог E1–E9: `docs/ORCHESTRATOR_DESIGN.md`; дизайн оценки:
+`docs/EVALUATION_DESIGN.md`; аудит фреймворков: `docs/BUILD_VS_BUY_AUDIT.md`.
+Порядок, сроки и DoD: `ROADMAP.md`, разделы 6 и 8. Кратко:
 
-- **Сейчас (Фаза 3 + 3.5):** закончить RAG; спроектировать `agents/core/interfaces.py`
-  (ModelProvider, ToolRegistry, MemoryProvider, RetrievalProvider, EventLogger, ExecutionContext);
-  проверить установку langgraph в venv (Python 3.14 — риск).
-- **v0.1 (30–40 ч):** агентный цикл LangGraph поверх Basalt + MCP + память + RAG,
-  EventLogger JSONL с первой версии, CLI-запуск.
-- **v0.2 (25–30 ч):** TaskRouter (direct/rag/agent), управление контекстом, токеновые бюджеты.
-- **v0.3 (35–45 ч):** Planner, суб-агенты на одной модели, Verifier, checkpointing.
-- **v0.4 (v2):** Resource-Aware — экспериментальная площадка, не необходимость.
-- Горизонт вырос с ~10 до ~14 недель (честная оценка в ROADMAP, раздел 4).
+- **Сейчас (этап 3.5):** `agents/core/interfaces.py` — ModelProvider, ToolRegistry, ToolExecutor,
+  MemoryProvider, RetrievalProvider, AgentState, ExecutionContext, ExecutionPolicy, EventLogger;
+  проверить установку langgraph в venv (Python 3.14.5 — риск).
+- **R0 Harness Research (≤ 25 ч, time-boxed):** ограниченный Build vs Buy аудит (Deep Agents,
+  LangGraph, LangChain, Pi, Pydantic AI, OpenCode, Qwen Code) + учебный Minimal Agent Loop,
+  изолированный от основного runtime.
+- **R1 Evaluation Baseline (~20–33 ч):** 15–20 тестовых задач, раннер, метрики, baseline-прогоны
+  (Direct LLM, Minimal Loop, Cherry Studio + Basalt).
+- **v0.1 Standalone Agent Harness (~54–76 ч):** граф LangGraph, MCP-клиент через официальный SDK,
+  Memory + RAG, EventLogger, CLI + минимальный FastAPI, тесты ядра, начальные эксперименты.
+  После v0.1 проект готов к использованию в резюме.
+- **v0.2 Model-Aware Adaptive (~52–76 ч):** Model Profiles, Task Router, адаптивный контекст,
+  Verifier, ablation study.
+- **v0.3 ML-Based (~40–62 ч):** роутер на CatBoost/LightGBM, learning curves, калибровка.
+- **v0.4 Resource-Aware / v0.5 Energy-Aware (P2):** исследовательские компоненты.
+- **Multi-Agent** — экспериментальная ветка после v0.1.
+- Оценка до v0.1: ~99–145 ч (ROADMAP, раздел 8); сценарии 20/40 ч/нед и 8 ч/день.
 
 ## Структура репо
 
@@ -57,7 +73,7 @@ local-agentic-platform/
 ├── memory/             ← MEMORY.md — сам файл долговременной памяти
 ├── mcp/                ← filesystem-server, shell-server, memory-server, search-kb-server
 ├── rag/                ← Фаза 3: docker-compose (Qdrant) + services/, core/, config/ (перенос из local-rag-project)
-├── docs/               ← ORCHESTRATOR_DESIGN.md — дизайн оркестратора (план, не реализация)
+├── docs/               ← ORCHESTRATOR_DESIGN.md, EVALUATION_DESIGN.md, BUILD_VS_BUY_AUDIT.md (планы, не реализация)
 ├── agents/, gateway/, llmops/
 ├── scripts/            ← ingest.py — загрузка документов в Qdrant
 ├── ingest_all.bat      ← прогон ingest под Windows (ASCII-only, PYTHONPATH)
@@ -104,7 +120,7 @@ local-agentic-platform/
   - ✅ **Этап 3 (Basalt вместо Ollama) закрыт** (2bbdbab): `llm_service` перенесён в `rag/services/` и переписан под OpenAI-совместимый API Basalt; `rag/config.yaml` собран; `rag/requirements.txt` зафиксирован (3f2e633).
   - ✅ **Этап 4 (MCP-сервер `search_kb`) закрыт** (7ab3f10): `mcp/search-kb-server/server.py` — гибридный поиск (RRF средствами Qdrant) + реранкер; `MAX_TOP_K = 20`; раздельные try/except на поиск и реранкер; пустой результат — это `return` текста, не `ToolError`; в Cherry Studio сервер зелёный (`env.PYTHONPATH` = корень проекта, путь к `server.py` абсолютный).
   - ✅ **Этап 5 (живой тест «PDF → вопрос → ответ») закрыт** (4ef6057 + 3abf1e1): `scripts/ingest.py` — скрипт загрузки (парсер → чанки → dense+sparse эмбеддинги → upsert), payload-контракт `{text, file_name, chunk_index}`; `ingest_all.bat` в корне (ASCII-only, `set PYTHONPATH=`, абсолютный путь к python); юнит- и интеграционные тесты `mcp/search-kb-server/test_server.py` + `pytest.ini`. Живые тесты пройдены: попадание по насосу «Север-12» и честный промах по квантовым компьютерам.
-  - **Следующий шаг — Фаза 3.5** (интерфейсы оркестратора) и бэклог после Фазы 3 (ROADMAP, раздел 3.1): порог релевантности, боевой документ вместо тестового PDF, диспетчер парсеров по расширению, мёртвый код `_get_already_indexed_files`.
+  - **Следующий шаг — этап 3.5** (интерфейсы оркестратора) и технический долг (ROADMAP, раздел 2.3): порог релевантности, боевой документ вместо тестового PDF, диспетчер парсеров по расширению, мёртвый код `_get_already_indexed_files`.
 
 ## Важные активы и связи
 
@@ -114,8 +130,8 @@ local-agentic-platform/
 
 ## Открытые вопросы
 
-1. Задержка первого токена 2,5–4,9 с — откуда (обработка запроса? диск? n-gram таблица)? → диагностика в Фазе 5, не чинить раньше времени.
-2. NVFP4 vs MXFP8, флаг `--ple-i` (n-gram таблица из памяти), параллельность — замеры Фазы 5.
+1. Задержка первого токена 2,5–4,9 с — откуда (обработка запроса? диск? n-gram таблица)? → диагностика в R1/v0.1 (проверка достоверности benchmark-аппаратуры), не чинить раньше времени.
+2. NVFP4 vs MXFP8, флаг `--ple-i` (n-gram таблица из памяти), параллельность — замеры v0.4/v0.5 (P2).
 3. ~~Shell-сервер~~ — закрыто в Фазе 1: run_command с закрытым списком команд, без shell=True, таймаут 30 с.
 4. Отложенная задача из Фазы 3: в клоне `local-rag-project` висит staged-удаление `Zone.Identifier`-файлов; при следующем походе туда закоммитить удаление и добавить `*Zone.Identifier` в его `.gitignore`.
 5. Судьба `smoke_server.py` (memory): оставить как регрессионный дымовой тест или удалить — не решено.
@@ -124,8 +140,8 @@ local-agentic-platform/
 ## Как продолжить (для нового агента)
 
 1. Прочитай этот файл, `ROADMAP.md`, `docs/ORCHESTRATOR_DESIGN.md`, `benchmarks/results/`.
-2. Текущий шаг: **Фаза 3.5** (интерфейсы оркестратора, ~4–6 ч) и бэклог Фазы 3 (ROADMAP, раздел 3.1). Фаза 3 закрыта полностью — этапы 1–5 в «Прогрессе». Код MCP-сервера — по той же схеме, что filesystem- и shell-серверы (порядок блоков: импорты → константы → `server = MCPServer(...)` → инструменты под `@server.tool()` → `if __name__ == "__main__": server.run()`).
-3. После Фазы 3 — **Фаза 3.5** (интерфейсы оркестратора, ~4–6 ч), затем Фазы 4/4Б/4В по `docs/ORCHESTRATOR_DESIGN.md`. Оркестратор прямо сейчас НЕ реализуется — только документация и интерфейсы.
+2. Текущий шаг: **этап 3.5** (интерфейсы оркестратора, ~4–6 ч) и технический долг (ROADMAP, раздел 2.3). Фаза 3 закрыта полностью — этапы 1–5 в «Прогрессе». Код MCP-сервера — по той же схеме, что filesystem- и shell-серверы (порядок блоков: импорты → константы → `server = MCPServer(...)` → инструменты под `@server.tool()` → `if __name__ == "__main__": server.run()`).
+3. После 3.5 — **R0 Harness Research** (аудит фреймворков + Minimal Agent Loop), затем **R1 Evaluation Baseline**, затем **v0.1 Standalone Agent Harness** (ROADMAP, разделы 6.1–6.3). Оркестратор прямо сейчас НЕ реализуется — только документация и интерфейсы. Порядок релизов переработан 2026-12-21: старые Фазы 4/4Б/4В заменены на v0.1–v0.5.
 4. Правила проверки: любые правки кода MCP-сервера требуют **перезапуска сервера в Cherry Studio**; результат теста засчитывается только при имени инструмента с `mcp__<id сервера>__`; свойства установленных пакетов не утверждать по памяти — проверять живым запуском (Python 3.14.5, mcp 2.3.0, pyyaml 6.0.4). Модули пакета `rag` импортировать по пути от корня (`from rag.services...`), не запускать файлы по месту — `sys.path[0]` при запуске скрипта равен папке скрипта, а не cwd.
 5. Команды пользователя — только PowerShell-синтаксис, из корня проекта интерпретатор `.venv/Scripts/python.exe`, из `mcp/<server>` — `../../.venv/...`; сырые строки `r"..."` для путей Windows.
 6. Формат ответов: структура + оценка трудозатрат, таблицы, практические советы. Инструкции — по шагам, код пишет пользователь.
