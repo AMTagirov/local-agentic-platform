@@ -100,6 +100,10 @@ RAG-конвейер в `rag/`. Всё это работает, но **связ�
 
 ### Эскиз AgentState (v0.1, LangGraph)
 
+> **Размещение (решение 30.12.2026):** `agents/core/state.py`, не `interfaces.py`.
+> AgentState — TypedDict (данные), а ABC-контракты в interfaces.py — поведение: данные ≠ поведение.
+> Чек-лист v0.1 ниже обновлён соответственно.
+
 ```python
 class AgentState(TypedDict):
     messages: list          # полная история: user/assistant/tool-сообщения
@@ -139,7 +143,9 @@ start → │   llm   │ ─────да───────→ │  tools
 
 Минимальный работающий агентный цикл.
 
-- [ ] `agents/core/interfaces.py`: ModelProvider, ToolRegistry, ToolExecutor, MemoryProvider, RetrievalProvider, AgentState, ExecutionContext, ExecutionPolicy, EventLogger (абстракции; полный список — ROADMAP 6.3)
+- [ ] `agents/core/interfaces.py`: ModelProvider, ToolRegistry, ToolExecutor, MemoryProvider, RetrievalProvider, ExecutionPolicy, EventLogger (абстракции; полный список — ROADMAP 6.3)
+- [ ] `agents/core/state.py`: AgentState (TypedDict — данные состояния; решение 30.12.2026: данные ≠ поведение, контракты поведения остаются в interfaces.py)
+- [ ] `agents/core/context.py`: ExecutionContext (dataclass — численные лимиты прогона; решение 31.12.2026: данные ≠ поведение)
 - [ ] `ModelProvider` поверх Basalt OpenAI-совместимого API (по образцу `rag/services/llm_service.py` после этапа 3 Фазы 3)
 - [ ] `ToolRegistry` поверх `mcp/registry.yaml` (stdio-клиент к MCP-серверам)
 - [ ] Граф LangGraph: llm → tools → llm (эскиз выше), стриминг в EventLogger

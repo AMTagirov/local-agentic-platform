@@ -194,8 +194,12 @@ Resource Manager · ML Resource Predictor · Energy-Aware Optimization · Multi-
 ### 6.0 Этап 3.5 — Интерфейсы оркестратора (идёт, ~4–6 ч)
 
 - [ ] `agents/core/interfaces.py`: ModelProvider, ToolRegistry, **ToolExecutor**, MemoryProvider,
-      RetrievalProvider, **AgentState**, ExecutionContext, **ExecutionPolicy**, EventLogger
+      RetrievalProvider, **ExecutionPolicy**, EventLogger
       (по образцу `rag/core/interfaces.py`; три новых пункта добавлены спецификацией v0.1).
+- [ ] `agents/core/state.py`: **AgentState** (TypedDict — данные состояния, не поведение;
+      решение 30.12.2026: данные ≠ поведение; эскиз — ORCHESTRATOR_DESIGN.md, раздел 3).
+- [ ] `agents/core/context.py`: **ExecutionContext** (dataclass — численные лимиты прогона;
+      решение 31.12.2026: данные ≠ поведение).
 - [x] Эскиз AgentState зафиксирован в `docs/ORCHESTRATOR_DESIGN.md` (раздел 3).
 - [ ] Проверить установку `langgraph` в venv (Python 3.14.5 — риск; при конфликте зафиксировать
       решение по версии питона в HANDOFF).
