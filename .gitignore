@@ -7,3 +7,4 @@ rag/store/
 tmp/
 output/
 AGENTS.md
+memory/MEMORY.md
