@@ -191,18 +191,18 @@ Resource Manager · ML Resource Predictor · Energy-Aware Optimization · Multi-
 
 ## 6. Этапы: чек-листы и Definition of Done
 
-### 6.0 Этап 3.5 — Интерфейсы оркестратора (идёт, ~4–6 ч)
+### 6.0 Этап 3.5 — Интерфейсы оркестратора (закрыт 2027-01-01)
 
-- [ ] `agents/core/interfaces.py`: ModelProvider, ToolRegistry, **ToolExecutor**, MemoryProvider,
+- [x] `agents/core/interfaces.py`: ModelProvider, ToolRegistry, **ToolExecutor**, MemoryProvider,
       RetrievalProvider, **ExecutionPolicy**, EventLogger
       (по образцу `rag/core/interfaces.py`; три новых пункта добавлены спецификацией v0.1).
-- [ ] `agents/core/state.py`: **AgentState** (TypedDict — данные состояния, не поведение;
+- [x] `agents/core/state.py`: **AgentState** (TypedDict — данные состояния, не поведение;
       решение 30.12.2026: данные ≠ поведение; эскиз — ORCHESTRATOR_DESIGN.md, раздел 3).
-- [ ] `agents/core/context.py`: **ExecutionContext** (dataclass — численные лимиты прогона;
+- [x] `agents/core/context.py`: **ExecutionContext** (dataclass — численные лимиты прогона;
       решение 31.12.2026: данные ≠ поведение).
 - [x] Эскиз AgentState зафиксирован в `docs/ORCHESTRATOR_DESIGN.md` (раздел 3).
-- [ ] Проверить установку `langgraph` в venv (Python 3.14.5 — риск; при конфликте зафиксировать
-      решение по версии питона в HANDOFF).
+- [x] Проверить установку `langgraph` в venv — проверено живым импортом 2026-12-25
+      (langgraph 1.3.5 работает на Python 3.14.5; риск №1 снят).
 - **DoD:** интерфейсы импортируются; докстринги = контракт (когда звать + формат данных).
 
 *Образовательный формат:* концепции — абстракции и контракты (ABC), разделение «интерфейс/реализация»;

@@ -1,7 +1,7 @@
 # HANDOFF — состояние проекта local-agentic-platform
 
 > Документ передачи контекста между агентами. Читать вместе с `ROADMAP.md` и `README.md`.
-> Дата: 2026-12-21 (обновлён: Roadmap переработан — релизы v0.1–v0.5, этапы R0/R1; последний коммит 1686744). Репозиторий: https://github.com/AMTagirov/local-agentic-platform (public, ветка `main`).
+> Дата: 2027-01-01 (обновлён: этап 3.5 закрыт — 9 абстракций в `agents/core/`, коммиты 2e49ed0 и 67ea958 запушены; следующий этап — R0 Harness Research). Репозиторий: https://github.com/AMTagirov/local-agentic-platform (public, ветка `main`).
 
 ## Что за проект
 
@@ -38,6 +38,9 @@
 10. **Evaluation first** (решение 2026-12-21): аппаратура оценки (задачи, метрики, baseline) развивается вместе с harness; EventLogger JSONL — с v0.1; Langfuse — потребитель тех же событий, логгер не переписываем.
 11. **gateway/ = доступ к harness**, не прокси непосредственно в Basalt; OpenAI-compatible API — для совместимости с Cherry Studio; агентный цикл не дублируется между клиентом и платформой.
 12. **Multi-Agent — экспериментальная ветка**, не обязательный этап; последовательное выполнение на одной модели — базовый вариант.
+13. **Явных ретраев в v0.1 нет** (решение 31.12.2026): DoD v0.1 их не требует; агентный цикл сам даёт
+    повтор — модель видит текст ошибки и может заново вызвать инструмент (предел — max_iterations=8).
+    ExecutionPolicy ограничивается `is_tool_allowed`; явная политика повторов — зона v0.3 (Verifier).
 
 ## План релизов (переработан 2026-12-21)
 
@@ -45,9 +48,9 @@
 `docs/EVALUATION_DESIGN.md`; аудит фреймворков: `docs/BUILD_VS_BUY_AUDIT.md`.
 Порядок, сроки и DoD: `ROADMAP.md`, разделы 6 и 8. Кратко:
 
-- **Сейчас (этап 3.5):** `agents/core/interfaces.py` — ModelProvider, ToolRegistry, ToolExecutor,
-  MemoryProvider, RetrievalProvider, AgentState, ExecutionContext, ExecutionPolicy, EventLogger;
-  проверить установку langgraph в venv (Python 3.14.5 — риск).
+- **Сделано (этап 3.5, закрыт 2027-01-01):** 9 абстракций в `agents/core/` — interfaces.py (7 ABC),
+  models.py, state.py, context.py; langgraph 1.3.5 проверен живым импортом на Python 3.14.5;
+  коммиты 2e49ed0 и 67ea958 запушены.
 - **R0 Harness Research (≤ 25 ч, time-boxed):** ограниченный Build vs Buy аудит (Deep Agents,
   LangGraph, LangChain, Pi, Pydantic AI, OpenCode, Qwen Code) + учебный Minimal Agent Loop,
   изолированный от основного runtime.
@@ -70,11 +73,11 @@ local-agentic-platform/
 ├── ROADMAP.md          ← фазы 0–5, сроки, критерии готовности (читать обязательно)
 ├── HANDOFF.md          ← этот файл
 ├── benchmarks/         ← baseline_bench.py + результаты
-├── memory/             ← MEMORY.md — сам файл долговременной памяти
+├── memory/             ← MEMORY.md — runtime-файл памяти; вне git с 31.12.2026 (git rm --cached + .gitignore)
 ├── mcp/                ← filesystem-server, shell-server, memory-server, search-kb-server
 ├── rag/                ← Фаза 3: docker-compose (Qdrant) + services/, core/, config/ (перенос из local-rag-project)
 ├── docs/               ← ORCHESTRATOR_DESIGN.md, EVALUATION_DESIGN.md, BUILD_VS_BUY_AUDIT.md (планы, не реализация)
-├── agents/, gateway/, llmops/
+├── agents/             ← core/: модели, интерфейсы, состояние, контекст (этап 3.5 закрыт); gateway/, llmops/ — впереди по плану
 ├── scripts/            ← ingest.py — загрузка документов в Qdrant
 ├── ingest_all.bat      ← прогон ingest под Windows (ASCII-only, PYTHONPATH)
 ```
@@ -121,6 +124,27 @@ local-agentic-platform/
   - ✅ **Этап 4 (MCP-сервер `search_kb`) закрыт** (7ab3f10): `mcp/search-kb-server/server.py` — гибридный поиск (RRF средствами Qdrant) + реранкер; `MAX_TOP_K = 20`; раздельные try/except на поиск и реранкер; пустой результат — это `return` текста, не `ToolError`; в Cherry Studio сервер зелёный (`env.PYTHONPATH` = корень проекта, путь к `server.py` абсолютный).
   - ✅ **Этап 5 (живой тест «PDF → вопрос → ответ») закрыт** (4ef6057 + 3abf1e1): `scripts/ingest.py` — скрипт загрузки (парсер → чанки → dense+sparse эмбеддинги → upsert), payload-контракт `{text, file_name, chunk_index}`; `ingest_all.bat` в корне (ASCII-only, `set PYTHONPATH=`, абсолютный путь к python); юнит- и интеграционные тесты `mcp/search-kb-server/test_server.py` + `pytest.ini`. Живые тесты пройдены: попадание по насосу «Север-12» и честный промах по квантовым компьютерам.
   - **Следующий шаг — этап 3.5** (интерфейсы оркестратора) и технический долг (ROADMAP, раздел 2.3): порог релевантности, боевой документ вместо тестового PDF, диспетчер парсеров по расширению, мёртвый код `_get_already_indexed_files`.
+- ✅ **Этап 3.5 (интерфейсы оркестратора) закрыт (2027-01-01).** Код писал пользователь руками;
+  работа шла в Qwen Code после переноса из Cherry Studio (см. `CONTEXT.md`).
+  - Файлы: `agents/core/interfaces.py` (138 строк, 7 ABC: ModelProvider, ToolRegistry, ToolExecutor,
+    MemoryProvider, RetrievalProvider, ExecutionPolicy, EventLogger); `agents/core/models.py` (32 строки:
+    ToolCall, TokenUsage, ModelResponse); `agents/core/state.py` (14 строк: AgentState, TypedDict, 8 полей);
+    `agents/core/context.py` (15 строк: ExecutionContext — frozen dataclass, лимиты max_iterations=8,
+    token_budget=12000, timeout_s=600).
+  - Решения этапа: данные ≠ поведение (ABC → interfaces.py; TypedDict/dataclass → state.py, context.py);
+    ExecutionPolicy — только `is_tool_allowed`, без should_retry (ключевое решение 13);
+    `memory/MEMORY.md` снят с трекинга git как runtime-файл (67ea958).
+  - Проверки: `get_type_hints()` по всем модулям — аннотации валидны; frozen-датакласс реально запрещает
+    мутацию (живая проверка: `ctx.max_iterations = 99` → ошибка); langgraph 1.3.5 импортируется на
+    Python 3.14.5 — риск №1 ROADMAP снят. DoD выполнен: интерфейсы импортируются, докстринги = контракт.
+  - Контрольная работа сдана (два пункта — со второй попытки). **Слабые места — вернуться в следующей контрольной:**
+    1) async-синтаксис: `await` — только перед корутиной (`generate`); асинхронный генератор
+    (`generate_stream`) итерируется `async for`, не обычным `for`; 2) на Python 3.14 сломанные аннотации
+    не дают исключений ни при импорте, ни при `py_compile` — ловятся только `get_type_hints()`/сравнением;
+    3) механизм ABC: TypeError возникает при инстанциировании класса с нереализованными `@abstractmethod`,
+    а не при вызове метода.
+  - Коммиты: 2e49ed0 (код + чек-листы ROADMAP/ORCHESTRATOR_DESIGN), 67ea958 (.gitignore + git rm --cached
+    memory/MEMORY.md). Оба запушены в origin/main.
 
 ## Важные активы и связи
 
@@ -140,8 +164,8 @@ local-agentic-platform/
 ## Как продолжить (для нового агента)
 
 1. Прочитай этот файл, `ROADMAP.md`, `docs/ORCHESTRATOR_DESIGN.md`, `benchmarks/results/`.
-2. Текущий шаг: **этап 3.5** (интерфейсы оркестратора, ~4–6 ч) и технический долг (ROADMAP, раздел 2.3). Фаза 3 закрыта полностью — этапы 1–5 в «Прогрессе». Код MCP-сервера — по той же схеме, что filesystem- и shell-серверы (порядок блоков: импорты → константы → `server = MCPServer(...)` → инструменты под `@server.tool()` → `if __name__ == "__main__": server.run()`).
-3. После 3.5 — **R0 Harness Research** (аудит фреймворков + Minimal Agent Loop), затем **R1 Evaluation Baseline**, затем **v0.1 Standalone Agent Harness** (ROADMAP, разделы 6.1–6.3). Оркестратор прямо сейчас НЕ реализуется — только документация и интерфейсы. Порядок релизов переработан 2026-12-21: старые Фазы 4/4Б/4В заменены на v0.1–v0.5.
+2. Этап 3.5 закрыт (2027-01-01, см. «Прогресс»): 9 абстракций в `agents/core/` написаны, проверены и закоммичены; оркестратор как runtime — не реализуется до v0.1. Технический долг Фазы 3 (ROADMAP, раздел 2.3) по-прежнему открыт: порог релевантности, боевой документ вместо тестового PDF, диспетчер парсеров по расширению, мёртвый код `_get_already_indexed_files`.
+3. Следующий шаг — **R0 Harness Research** (ROADMAP, раздел 6.1): R0.1 Build vs Buy аудит (шаблон готов: `docs/BUILD_VS_BUY_AUDIT.md`, раздел 2 пуст — заполняется пользователем) → R0.2 учебный Minimal Agent Loop в `experiments/minimal_loop/` (изолирован от основного runtime) → R0.3 теория. Затем **R1 Evaluation Baseline**, затем **v0.1 Standalone Agent Harness** (граф LangGraph llm → tools → end, адаптеры, CLI/API). Порядок релизов переработан 2026-12-21: старые Фазы 4/4Б/4В заменены на v0.1–v0.5.
 4. Правила проверки: любые правки кода MCP-сервера требуют **перезапуска сервера в Cherry Studio**; результат теста засчитывается только при имени инструмента с `mcp__<id сервера>__`; свойства установленных пакетов не утверждать по памяти — проверять живым запуском (Python 3.14.5, mcp 2.3.0, pyyaml 6.0.4). Модули пакета `rag` импортировать по пути от корня (`from rag.services...`), не запускать файлы по месту — `sys.path[0]` при запуске скрипта равен папке скрипта, а не cwd.
 5. Команды пользователя — только PowerShell-синтаксис, из корня проекта интерпретатор `.venv/Scripts/python.exe`, из `mcp/<server>` — `../../.venv/...`; сырые строки `r"..."` для путей Windows.
 6. Формат ответов: структура + оценка трудозатрат, таблицы, практические советы. Инструкции — по шагам, код пишет пользователь.
